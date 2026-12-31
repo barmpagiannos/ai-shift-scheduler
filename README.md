@@ -1,42 +1,85 @@
-# AI Shift Scheduler: NLP to OR-Tools
+# AI Shift Scheduler
 
-An intelligent web application that takes plain-text scheduling requirements and automatically generates an optimal, constraint-based shift schedule. 
+A web application that turns plain-text operational requirements into conflict-free, mathematically valid shift schedules.
 
-By combining the natural language understanding of Large Language Models (LLMs) with the mathematical rigor of Constraint Programming (CP), this tool allows managers to simply *describe* their needs instead of manually coding complex scheduling rules.
-
----
-
-## Architecture: How It Works
-
-The application operates on a smart, two-stage pipeline:
-
-**1. The LLM (Google Gemini) handles comprehension (NLP)**
-The user writes the scheduling problem in their own words. The application sends this text to the Gemini API (`client.models.generate_content`), prompting it to act as a structured "translator." Gemini reads the text, identifies the employees, days, and specific rules, and extracts everything into a strict, validated **JSON** file.
-
-**2. Google OR-Tools handles the solving (Optimization)**
-Next, the code passes this JSON to the `solve_with_ortools()` function. OR-Tools (a mathematical constraint solver) doesn't understand plain language, but it perfectly understands the structured JSON variables. It mathematically defines the variables, sets up the equations (e.g., maximum shifts per week, required rest periods), applies the individual employee constraints, and calculates the optimal, fair schedule.
-
-**In short:** 
-The LLM acts as the **communication bridge** between the human and the machine (handling the NLP), while OR-Tools acts as the **optimization brain** that actually solves the puzzle.
+By combining **Natural Language Processing (NLP)** via a Large Language Model (Google Gemini) with **Operations Research** via **Google OR-Tools (CP-SAT)**, managers and employers can describe their staffing needs in everyday language and receive an optimized schedule—or a clear warning if no mathematically feasible schedule exists.
 
 ---
 
-## Features
+## How It Works
 
-* **Natural Language Input:** No need to fill out complex forms or write code. Just describe your team and their constraints.
-* **Smart Constraint Parsing:** Automatically detects individual time-off requests, shift capacities, and fatigue rules (e.g., no morning shift right after a night shift).
-* **Guaranteed Fairness:** Calculates and displays a statistical breakdown of shifts per employee (Morning, Afternoon, Night, and Total) to ensure equitable workload distribution.
-* **HTML Table Export:** Outputs clean, readable schedules and statistics directly in the browser via Pandas and Flask.
+Instead of asking an LLM to guess a schedule directly (which often leads to constraint violations), the application splits the problem into a reliable **two-stage pipeline**:
+
+```text
+Plain-Text Rules (English / Greek)
+        │
+        ▼
+[1. NLP / Information Extraction — Google Gemini]
+   Parses employees, days, shift structure & constraints into strict JSON
+        │
+        ▼
+[2. Operations Research Solver — Google OR-Tools CP-SAT]
+   Models hard constraints mathematically & computes a valid schedule
+        │
+        ▼
+Interactive Web Roster + Fairness Stats + Vector PDF Export
+```
+
+1. **Natural Language Understanding (LLM / NLP):**
+   The employer enters their operational requirements in plain text—such as the team list, number of days, shifts per day, staff needed per shift, time-off requests, and weekly shift caps. Google Gemini extracts these unstructured rules into a strict JSON schema.
+2. **Mathematical Optimization (Google OR-Tools):**
+   The structured JSON is passed to `solve_with_ortools()`, which builds a Constraint Programming (CP-SAT) model enforcing:
+   - Exact staffing coverage per shift
+   - Maximum shifts per day and per week
+   - Fatigue protection (no Morning shift immediately after a Night shift)
+   - Individual employee constraints (days off and custom weekly shift caps)
+
+   If a valid schedule exists, the solver returns it along with workload fairness statistics. If the rules are mathematically impossible to satisfy, the app displays a clear feasibility warning.
 
 ---
 
-## Quick Demo
+## Key Features
 
-Want to see the app in action? Copy and paste the following prompt directly into the application's input field to test it out:
+- **Natural Language Input (English & Greek):** Describe scheduling needs in plain text, or test immediately with built-in one-click presets.
+- **Modern Scheduling Views:** Switch between an **Employee Roster Grid** (Employee × Day with color-coded shift pills) and a **Shift Coverage Matrix** (Day × Shift with employee chips).
+- **Live Filtering:** Filter by employee name or highlight specific shift types (Morning, Afternoon, Night) in real time.
+- **Fairness & Workload Analytics:** Summary KPI cards and a per-employee breakdown with visual shift-mix distribution bars.
+- **Print-Ready Vector PDF Export:** Server-side A4 Landscape PDF generation via ReportLab with full Unicode (Latin & Greek) support, including Roster, Shift Coverage, and Fairness tables without clipped margins or split rows.
+- **Graceful Warnings:** Friendly banners when a schedule is mathematically infeasible or when the AI API experiences high traffic / rate limits.
 
-> I have 10 employees: George, Mary, Nicolas, James, Matthew, Olivia, Charlotte, Mark, Sophia, and Evelyn. I need a 7-day schedule with 3 shifts per day: morning, afternoon, and night. Each shift must have exactly 2 employees. Please apply the following constraints. George cannot work the Monday afternoon shift. Mary cannot work at all on Thursday. Evelyn cannot work the Sunday morning shift.
+---
 
-The app will instantly parse this request, map it to the mathematical solver, and generate a complete 7-day schedule along with a fairness statistics table!
+## Tech Stack
+
+- **Backend:** Python, Flask
+- **NLP / LLM:** Google Gemini API (`google-genai`)
+- **Operations Research:** Google OR-Tools (`cp_model` / CP-SAT)
+- **Data & PDF Export:** Pandas, ReportLab
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript
+
+---
+
+## Project Structure
+
+```text
+ai-shift-scheduler/
+├── app.py                  # Flask server, Gemini NLP parsing, OR-Tools solver & ReportLab PDF export
+├── templates/
+│   └── index.html          # Modern scheduling UI (Roster Grid, Shift Coverage, Fairness Stats)
+├── static/
+│   └── favicon.svg         # App icon
+├── requirements.txt        # Python dependencies
+├── .env                    # Local environment variables (not committed)
+└── README.md
+```
+
+---
+
+## Quick Demo Prompt
+
+Paste the following into the app (or click the built-in preset):
+
+> I have 10 employees: George, Mary, Nicolas, James, Matthew, Olivia, Charlotte, Mark, Sophia, and Evelyn. I need a 7-day schedule with 3 shifts per day: morning, afternoon, and night. Each shift must have exactly 2 employees. Please apply the following constraints. George cannot work on Monday. Mary cannot work at all on Thursday. Evelyn cannot work on Sunday.
 
 ---
 
@@ -44,24 +87,38 @@ The app will instantly parse this request, map it to the mathematical solver, an
 
 1. **Clone the repository**
    ```bash
-   git clone [https://github.com/yourusername/ai-shift-scheduler.git](https://github.com/yourusername/ai-shift-scheduler.git)
+   git clone https://github.com/yourusername/ai-shift-scheduler.git
    cd ai-shift-scheduler
    ```
 
-2. **Install the dependencies**
-   Make sure you have Python installed, then run:
+2. **Create and activate a virtual environment** *(recommended)*
+   ```bash
+   python -m venv venv
+   # Windows (PowerShell)
+   .\venv\Scripts\Activate.ps1
+   # macOS / Linux
+   source venv/bin/activate
+   ```
+
+3. **Install dependencies**
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Set up your Environment Variables**
-   Create a `.env` file in the root directory and add your Google Gemini API key:
+4. **Configure your API key**
+   Create a `.env` file in the project root:
    ```env
-   GEMINI_API_KEY=your_api_key_here
+   GEMINI_API_KEY=your_gemini_api_key_here
    ```
 
-4. **Run the Application**
+5. **Run the application**
    ```bash
    python app.py
    ```
-   Open your browser and navigate to `http://localhost:5000`.
+   Open your browser at `http://localhost:5000`.
+
+---
+
+## License
+
+This project is licensed under the terms of the [LICENSE](LICENSE) file.

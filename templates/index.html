@@ -1,239 +1,1286 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Shift Scheduler</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-    
-    <!-- html2pdf.js library for client-side PDF generation -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            max-width: 900px; 
-            margin: 0 auto; 
-            padding: 20px; 
-            background-color: #f9fbfc;
-            color: #333;
+        :root {
+            --bg-app: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --bg-weekend: #f8fafc;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+
+            --brand: #2563eb;
+            --brand-hover: #1d4ed8;
+            --brand-soft: #eff6ff;
+
+            /* Shift semantic palette */
+            --morning-bg: #fffbeb;
+            --morning-border: #fde68a;
+            --morning-text: #b45309;
+            --morning-solid: #f59e0b;
+
+            --afternoon-bg: #f0f9ff;
+            --afternoon-border: #bae6fd;
+            --afternoon-text: #0369a1;
+            --afternoon-solid: #0ea5e9;
+
+            --night-bg: #eef2ff;
+            --night-border: #c7d2fe;
+            --night-text: #4338ca;
+            --night-solid: #6366f1;
+
+            --success-bg: #ecfdf5;
+            --success-text: #047857;
+            --success-border: #a7f3d0;
+
+            --warning-bg: #fffbeb;
+            --warning-text: #92400e;
+            --warning-border: #fcd34d;
+
+            --danger-bg: #fef2f2;
+            --danger-text: #b91c1c;
+            --danger-border: #fecaca;
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
         }
-        h1 { 
-            text-align: center; 
-            color: #2c3e50; 
+
+        * {
+            box-sizing: border-box;
         }
-        p.subtitle {
-            text-align: center;
-            color: #555;
-            margin-bottom: 30px;
+
+        body {
+            margin: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
-        .form-container {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-            margin-bottom: 30px;
+
+        /* --- TOP NAVBAR --- */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
         }
-        form { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 15px; 
-        }
-        .button-row {
+
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 12px 24px;
             display: flex;
-            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .brand-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 28px 24px 64px;
+        }
+
+        .hero {
+            margin-bottom: 22px;
+        }
+
+        .hero h1 {
+            margin: 0 0 6px;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+        }
+
+        .hero p {
+            margin: 0;
+            font-size: 14.5px;
+            color: var(--text-secondary);
+        }
+
+        /* --- CARDS --- */
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
+            gap: 12px;
         }
-        textarea { 
-            width: 100%; 
-            height: 150px; 
-            padding: 12px; 
-            font-size: 15px; 
-            border: 1px solid #ccd1d9; 
-            border-radius: 6px; 
-            resize: vertical;
-            box-sizing: border-box;
+
+        .card-title-group h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .card-title-group p {
+            margin: 2px 0 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* --- PROMPT COMPOSER --- */
+        .presets-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .presets-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .preset-chip {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--bg-app);
+            color: var(--text-secondary);
             font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
         }
+
+        .preset-chip:hover {
+            border-color: var(--brand);
+            color: var(--brand);
+            background: var(--brand-soft);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 118px;
+            padding: 14px 16px;
+            font-family: inherit;
+            font-size: 14.5px;
+            line-height: 1.55;
+            color: var(--text-primary);
+            background: var(--bg-app);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            resize: vertical;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
         textarea:focus {
             outline: none;
-            border-color: #3498db;
-            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+            background: var(--bg-surface);
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
         }
-        button { 
-            padding: 10px 14px; 
-            font-size: 14px; 
-            background-color: #3498db; 
-            color: white; 
-            border: none; 
-            border-radius: 6px; 
-            cursor: pointer; 
-            font-weight: bold;
-            transition: background-color 0.2s;
-            width: fit-content;
+
+        .composer-footer {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-        button:hover { 
-            background-color: #2980b9; 
+
+        .btn-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }
-        button.secondary {
-            background-color: #5c6b73;
+
+        /* --- BUTTONS --- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 16px;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+            white-space: nowrap;
         }
-        button.secondary:hover {
-            background-color: #46545c;
+
+        .btn svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
         }
-        button.btn-pdf {
-            background-color: #e74c3c;
-            margin-bottom: 10px;
+
+        .btn-primary {
+            background: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
         }
-        button.btn-pdf:hover {
-            background-color: #c0392b;
+
+        .btn-primary:hover {
+            background: var(--brand-hover);
         }
-        .error { 
-            background-color: #eef6ff; 
-            color: #1f4e79; 
-            padding: 15px; 
-            border-radius: 6px; 
-            margin-bottom: 20px; 
-            border: 1px solid #c9def5;
+
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: wait;
         }
-        h2 { 
-            color: #2c3e50; 
-            margin-top: 30px; 
-            border-bottom: 2px solid #ecf0f1;
-            padding-bottom: 10px;
+
+        .btn-secondary {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
         }
-        /* Style for pandas tables */
-        .table-container {
-            overflow-x: auto;
-            background: white;
+
+        .btn-secondary:hover {
+            background: var(--bg-subtle);
+        }
+
+        .btn-pdf {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .btn-pdf:hover {
+            background: #1e293b;
+        }
+
+        .spinner {
+            width: 15px;
+            height: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* --- ALERT --- */
+        .alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger-text);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .alert-warning {
+            background: var(--warning-bg);
+            border-color: var(--warning-border);
+            color: var(--warning-text);
+        }
+
+        /* --- KPI GRID --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 520px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .kpi-sub {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .badge-balanced {
+            display: inline-flex;
+            align-items: center;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--success-bg);
+            color: var(--success-text);
+            border: 1px solid var(--success-border);
+        }
+
+        /* --- SCHEDULING TOOLBAR --- */
+        .toolbar {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            background: #fcfdff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .segmented {
+            display: inline-flex;
+            background: var(--bg-subtle);
+            padding: 3px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+        }
+
+        .seg-btn {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 13px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .seg-btn.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .toolbar-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 15px;
+            height: 15px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-input {
+            padding: 7px 12px 7px 32px;
+            font-family: inherit;
+            font-size: 13px;
+            border: 1px solid var(--border-strong);
             border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-            padding: 1px; 
-            margin-bottom: 20px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            width: 190px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-        table.data { 
-            width: 100%; 
-            border-collapse: collapse; 
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
-        table.data th, table.data td { 
-            padding: 12px 15px; 
-            text-align: left; 
-            border-bottom: 1px solid #ecf0f1; 
+
+        .filter-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
         }
-        table.data th { 
-            background-color: #f8f9fa; 
-            font-weight: bold; 
-            color: #2c3e50;
+
+        .filter-pill {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
         }
-        table.data tr:last-child td {
+
+        .filter-pill .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .filter-pill.active {
+            border-color: var(--text-primary);
+            background: var(--text-primary);
+            color: #ffffff;
+        }
+
+        /* --- MODERN SCHEDULING TABLES --- */
+        .table-wrap {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        .sched-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13.5px;
+        }
+
+        .sched-table thead th {
+            background: #f8fafc;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .sched-table thead th.center,
+        .sched-table tbody td.center {
+            text-align: center;
+        }
+
+        .sched-table thead th.weekend-col {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .sched-table tbody td {
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+            background: var(--bg-surface);
+        }
+
+        .sched-table tbody tr:last-child td {
             border-bottom: none;
         }
-        table.data tr:hover { 
-            background-color: #fdfdfe; 
+
+        .sched-table tbody tr:hover td {
+            background: #f8fafc;
         }
-        /* Για να μην κόβονται οι γραμμές του πίνακα στη μέση όταν αλλάζει η σελίδα στο PDF */
-        table.data tr {
-            page-break-inside: avoid;
+
+        .sched-table tbody td.weekend-col {
+            background: #f8fafc;
         }
-        /* PDF content container padding */
-        #pdf-content {
-            padding: 20px;
-            background: white;
+
+        .sched-table tbody tr:hover td.weekend-col {
+            background: #f1f5f9;
+        }
+
+        /* Sticky employee column in Roster Grid */
+        .sched-table .sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 5;
+            border-right: 1px solid var(--border);
+            min-width: 190px;
+        }
+
+        .sched-table thead .sticky-col {
+            z-index: 10;
+        }
+
+        /* Employee avatar + name cell */
+        .emp-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+            letter-spacing: 0.02em;
+        }
+
+        .avatar-sm {
+            width: 24px;
+            height: 24px;
+            font-size: 10.5px;
+        }
+
+        .av-0 { background: #dbeafe; color: #1e40af; }
+        .av-1 { background: #fce7f3; color: #9d174d; }
+        .av-2 { background: #dcfce7; color: #166534; }
+        .av-3 { background: #fef3c7; color: #92400e; }
+        .av-4 { background: #ede9fe; color: #5b21b6; }
+        .av-5 { background: #ffedd5; color: #9a3412; }
+        .av-6 { background: #cffafe; color: #155e75; }
+        .av-7 { background: #f1f5f9; color: #334155; }
+
+        .emp-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        .emp-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        /* Shift pills in Roster Grid */
+        .shift-pill {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 96px;
+            padding: 6px 10px;
             border-radius: 8px;
+            border: 1px solid transparent;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.2;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        .shift-pill-top {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .shift-pill-time {
+            font-size: 10.5px;
+            font-weight: 500;
+            opacity: 0.78;
+            margin-top: 2px;
+        }
+
+        .shift-morning {
+            background: var(--morning-bg);
+            border-color: var(--morning-border);
+            color: var(--morning-text);
+        }
+
+        .shift-afternoon {
+            background: var(--afternoon-bg);
+            border-color: var(--afternoon-border);
+            color: var(--afternoon-text);
+        }
+
+        .shift-night {
+            background: var(--night-bg);
+            border-color: var(--night-border);
+            color: var(--night-text);
+        }
+
+        .shift-off {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 64px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1px dashed var(--border);
+        }
+
+        .dimmed {
+            opacity: 0.18;
+        }
+
+        .total-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 30px;
+            height: 26px;
+            padding: 0 9px;
+            border-radius: 999px;
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 12.5px;
+        }
+
+        /* Day x Shift Coverage Chips */
+        .emp-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .emp-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px 4px 5px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .shift-col-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .shift-col-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .day-label-main {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .day-weekend-tag {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            color: #475569;
+            text-transform: uppercase;
+        }
+
+        /* --- FAIRNESS DISTRIBUTION BAR --- */
+        .dist-bar {
+            display: flex;
+            height: 9px;
+            width: 100%;
+            min-width: 140px;
+            background: var(--bg-subtle);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .dist-seg-morning { background: var(--morning-solid); }
+        .dist-seg-afternoon { background: var(--afternoon-solid); }
+        .dist-seg-night { background: var(--night-solid); }
+
+        .count-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .count-morning { background: var(--morning-bg); color: var(--morning-text); }
+        .count-afternoon { background: var(--afternoon-bg); color: var(--afternoon-text); }
+        .count-night { background: var(--night-bg); color: var(--night-text); }
+        .count-zero { background: transparent; color: var(--text-muted); font-weight: 500; }
+
+        .legend-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- PRINT FALLBACK --- */
+        @media print {
+            .topbar, .composer-card, .toolbar, .no-print {
+                display: none !important;
+            }
+            body {
+                background: white;
+            }
+            .container {
+                max-width: 100%;
+                padding: 0;
+            }
+            .card {
+                box-shadow: none;
+                border: 1px solid #cbd5e1;
+                break-inside: avoid;
+            }
         }
     </style>
 </head>
 <body>
 
-    <h1>AI Shift Scheduler</h1>
-    <p class="subtitle">Write the rules and the AI will build the optimal shift schedule.</p>
-
-    <div class="form-container">
-        <form method="POST" action="/">
-            <textarea name="user_input" placeholder="Example: I have 10 employees: George, Mary, Nicolas... I want a 7-day schedule. We have 3 shifts (morning, afternoon, night) and I need 2 people per shift. George cannot work on Monday..." required></textarea>
-            <div class="button-row">
-                <button type="submit">Generate Program</button>
-                <button type="button" class="secondary" id="demo-button">Demo</button>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="/" class="brand">
+                <img src="{{ url_for('static', filename='favicon.svg') }}" alt="Logo" class="brand-logo">
+                <span class="brand-title">AI Shift Scheduler</span>
+            </a>
+            <div style="display:flex; align-items:center; gap:12px;">
+                {% if payload %}
+                <form method="POST" action="/export-pdf" style="margin:0;">
+                    <input type="hidden" name="payload_json" value="{{ payload_json }}">
+                    <button type="submit" class="btn btn-pdf">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download PDF
+                    </button>
+                </form>
+                {% endif %}
             </div>
-        </form>
-    </div>
+        </div>
+    </header>
 
-    {% if error_message %}
-    <div class="error">
-        <strong>Notice:</strong> {{ error_message }}
-    </div>
-    {% endif %}
+    <main class="container">
+        <section class="hero">
+            <h1>Workforce Shift Planner</h1>
+            <p>Describe your team, shift structure, and constraints in plain language. The optimizer builds a conflict-free, balanced roster automatically.</p>
+        </section>
 
-    {% if table_html or stats_html %}
-    
-    <div style="text-align: right;">
-        <button onclick="generatePDF()" class="btn-pdf">📄 Download PDF</button>
-    </div>
+        <!-- PROMPT COMPOSER -->
+        <section class="card composer-card">
+            <div class="card-body">
+                <div class="presets-row">
+                    <span class="presets-label">Quick Presets:</span>
+                    <button type="button" class="preset-chip" id="preset-demo-en">10 Staff • 7 Days (Demo)</button>
+                    <button type="button" class="preset-chip" id="preset-demo-el">10 Υπάλληλοι • 7 Ημέρες (Ελληνικά)</button>
+                </div>
 
-    <!-- Wrapper div containing everything that will be exported to PDF -->
-    <div id="pdf-content">
-        {% if table_html %}
-        <h2>Shift Schedule</h2>
-        <div class="table-container">
-            {{ table_html | safe }}
+                <form method="POST" action="/" id="schedule-form">
+                    <textarea
+                        name="user_input"
+                        id="user_input"
+                        placeholder="Example: I have 10 employees: George, Mary, Nicolas, James, Matthew, Olivia, Charlotte, Mark, Sophia, and Evelyn. I need a 7-day schedule with 3 shifts per day (morning, afternoon, night) and 2 people per shift. Mary cannot work on Thursday..."
+                        required
+                    >{{ user_input }}</textarea>
+
+                    <div class="composer-footer">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary" id="clear-button">Clear</button>
+                            <button type="submit" class="btn btn-primary" id="submit-button">
+                                <span class="spinner" id="submit-spinner"></span>
+                                <svg id="submit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                <span id="submit-label">Generate Schedule</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        {% if error_message %}
+        <div class="alert {% if error_type == 'warning' %}alert-warning{% endif %}" role="alert">
+            {% if error_type == 'warning' %}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:1px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            {% else %}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0; margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            {% endif %}
+            <div>
+                <strong>{{ error_title or 'Notice' }}:</strong> {{ error_message }}
+            </div>
         </div>
         {% endif %}
 
-        {% if stats_html %}
-        <h2>Statistics & Fairness</h2>
-        <div class="table-container">
-            {{ stats_html | safe }}
-        </div>
-        {% endif %}
-    </div>
+        {% if payload %}
+        <!-- KPI SUMMARY STRIP -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Team Size</div>
+                <div class="kpi-value">{{ payload.summary.total_employees }}</div>
+                <div class="kpi-sub">{{ payload.summary.staff_per_shift }} assigned per shift</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Schedule Horizon</div>
+                <div class="kpi-value">{{ payload.summary.num_days }} Days</div>
+                <div class="kpi-sub">{{ payload.summary.num_shifts }} shifts per day</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Shifts</div>
+                <div class="kpi-value">{{ payload.summary.total_shifts_assigned }}</div>
+                <div class="kpi-sub">Avg {{ payload.summary.avg_shifts }} shifts / employee</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Workload Balance</div>
+                <div class="kpi-value">
+                    {{ payload.summary.min_shifts }}–{{ payload.summary.max_shifts }}
+                    {% if payload.summary.fairness_spread <= 1 %}
+                    <span class="badge-balanced">Balanced</span>
+                    {% endif %}
+                </div>
+                <div class="kpi-sub">Spread: {{ payload.summary.fairness_spread }} shift(s) max difference</div>
+            </div>
+        </section>
 
-    <!-- PDF Generation Script -->
+        <!-- MAIN SCHEDULING WORKSPACE -->
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <h2>Shift Schedule</h2>
+                    <p>Switch between Employee Roster and Shift Coverage views, or filter by shift type.</p>
+                </div>
+
+                <form method="POST" action="/export-pdf" style="margin:0;">
+                    <input type="hidden" name="payload_json" value="{{ payload_json }}">
+                    <button type="submit" class="btn btn-pdf">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        Export Full PDF
+                    </button>
+                </form>
+            </div>
+
+            <div class="toolbar">
+                <div class="segmented" role="tablist" aria-label="Schedule Views">
+                    <button type="button" class="seg-btn active" data-view="roster" role="tab" aria-selected="true">Roster Grid</button>
+                    <button type="button" class="seg-btn" data-view="coverage" role="tab" aria-selected="false">Shift Coverage</button>
+                </div>
+
+                <div class="toolbar-controls">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="employee-search" class="search-input" placeholder="Filter employee...">
+                    </div>
+
+                    <div class="filter-pills" role="group" aria-label="Filter by shift">
+                        <button type="button" class="filter-pill active" data-shift="all">All</button>
+                        {% for s in payload.shifts %}
+                        <button type="button" class="filter-pill" data-shift="{{ s.key }}">
+                            <span class="dot" style="background: {% if s.key == 'morning' %}var(--morning-solid){% elif s.key == 'afternoon' %}var(--afternoon-solid){% else %}var(--night-solid){% endif %};"></span>
+                            {{ s.label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 1: MODERN ROSTER GRID (EMPLOYEE x DAY) -->
+            <div id="view-roster" class="table-wrap">
+                <table class="sched-table">
+                    <thead>
+                        <tr>
+                            <th class="sticky-col">Employee</th>
+                            {% for d in payload.days %}
+                            <th class="center {% if d.is_weekend %}weekend-col{% endif %}">
+                                {{ d.name }}
+                            </th>
+                            {% endfor %}
+                            <th class="center">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in payload.roster_rows %}
+                        <tr class="roster-row" data-employee="{{ emp.name | lower }}">
+                            <td class="sticky-col">
+                                <div class="emp-cell">
+                                    <span class="avatar av-{{ emp.color_index }}">{{ emp.initials }}</span>
+                                    <div>
+                                        <div class="emp-name">{{ emp.name }}</div>
+                                        <div class="emp-meta">{{ emp.total }} shifts / wk</div>
+                                    </div>
+                                </div>
+                            </td>
+                            {% for dcell in emp.days %}
+                            <td class="center {% if dcell.is_weekend %}weekend-col{% endif %}">
+                                {% if dcell.shifts %}
+                                    {% for sh in dcell.shifts %}
+                                    <div class="shift-pill shift-{{ sh.key }}" data-shift-key="{{ sh.key }}">
+                                        <span class="shift-pill-top">
+                                            {% if sh.key == 'morning' %}
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                                            {% elif sh.key == 'afternoon' %}
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 10V2m-7.07 8.93 1.41 1.41M20 18H4m15.07-7.07-1.41 1.41M16 18a4 4 0 0 0-8 0"/></svg>
+                                            {% else %}
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                            {% endif %}
+                                            {{ sh.label }}
+                                        </span>
+                                        {% if sh.time %}
+                                        <span class="shift-pill-time">{{ sh.time }}</span>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="shift-off">Off</span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                            <td class="center">
+                                <span class="total-badge">{{ emp.total }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW 2: SHIFT COVERAGE MATRIX (DAY x SHIFT) -->
+            <div id="view-coverage" class="table-wrap hidden">
+                <table class="sched-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 180px;">Day</th>
+                            {% for s in payload.shifts %}
+                            <th>
+                                <span class="shift-col-header">
+                                    <span class="shift-col-dot" style="background: {% if s.key == 'morning' %}var(--morning-solid){% elif s.key == 'afternoon' %}var(--afternoon-solid){% else %}var(--night-solid){% endif %};"></span>
+                                    {{ s.label }}
+                                    {% if s.time %}
+                                    <span style="font-weight:400; color:var(--text-muted); text-transform:none;">({{ s.time }})</span>
+                                    {% endif %}
+                                </span>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in payload.schedule_rows %}
+                        <tr>
+                            <td class="{% if row.is_weekend %}weekend-col{% endif %}">
+                                <span class="day-label-main">{{ row.day }}</span>
+                                {% if row.is_weekend %}
+                                <span class="day-weekend-tag">Wknd</span>
+                                {% endif %}
+                            </td>
+                            {% for scell in row.shifts %}
+                            <td class="{% if row.is_weekend %}weekend-col{% endif %}" data-shift-col="{{ scell.key }}">
+                                <div class="emp-chips">
+                                    {% for emp in scell.employees %}
+                                    <span class="emp-chip" data-employee-chip="{{ emp.name | lower }}">
+                                        <span class="avatar avatar-sm av-{{ emp.color_index }}">{{ emp.initials }}</span>
+                                        {{ emp.name }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- STATISTICS & FAIRNESS CARD -->
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <h2>Statistics &amp; Fairness</h2>
+                    <p>Shift distribution per team member across Morning, Afternoon, and Night shifts.</p>
+                </div>
+                <div class="legend-row">
+                    <span class="legend-item"><span class="shift-col-dot" style="background: var(--morning-solid);"></span>Morning</span>
+                    <span class="legend-item"><span class="shift-col-dot" style="background: var(--afternoon-solid);"></span>Afternoon</span>
+                    <span class="legend-item"><span class="shift-col-dot" style="background: var(--night-solid);"></span>Night</span>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="sched-table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th class="center">Total</th>
+                            <th class="center">Morning</th>
+                            <th class="center">Afternoon</th>
+                            <th class="center">Night</th>
+                            <th style="width: 240px;">Shift Mix</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in payload.roster_rows %}
+                        <tr class="stats-row" data-employee="{{ emp.name | lower }}">
+                            <td>
+                                <div class="emp-cell">
+                                    <span class="avatar avatar-sm av-{{ emp.color_index }}">{{ emp.initials }}</span>
+                                    <span class="emp-name">{{ emp.name }}</span>
+                                </div>
+                            </td>
+                            <td class="center"><span class="total-badge">{{ emp.total }}</span></td>
+                            <td class="center">
+                                <span class="count-pill {% if emp.morning > 0 %}count-morning{% else %}count-zero{% endif %}">{{ emp.morning }}</span>
+                            </td>
+                            <td class="center">
+                                <span class="count-pill {% if emp.afternoon > 0 %}count-afternoon{% else %}count-zero{% endif %}">{{ emp.afternoon }}</span>
+                            </td>
+                            <td class="center">
+                                <span class="count-pill {% if emp.night > 0 %}count-night{% else %}count-zero{% endif %}">{{ emp.night }}</span>
+                            </td>
+                            <td>
+                                <div class="dist-bar" title="Morning: {{ emp.morning }}, Afternoon: {{ emp.afternoon }}, Night: {{ emp.night }}">
+                                    {% if emp.morning_pct > 0 %}
+                                    <div class="dist-seg-morning" style="width: {{ emp.morning_pct }}%;"></div>
+                                    {% endif %}
+                                    {% if emp.afternoon_pct > 0 %}
+                                    <div class="dist-seg-afternoon" style="width: {{ emp.afternoon_pct }}%;"></div>
+                                    {% endif %}
+                                    {% if emp.night_pct > 0 %}
+                                    <div class="dist-seg-night" style="width: {{ emp.night_pct }}%;"></div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
     <script>
-        function generatePDF() {
-            const element = document.getElementById('pdf-content');
-            const tableContainers = document.querySelectorAll('.table-container');
-            
-            // 1. Προσωρινή αφαίρεση του scroll (για να ξεδιπλωθεί όλος ο πίνακας και να μην γίνει crop)
-            tableContainers.forEach(container => {
-                container.style.overflowX = 'visible';
-            });
-            
-            const opt = {
-                margin:       10, 
-                filename:     'Shift_Schedule.pdf',
-                image:        { type: 'jpeg', quality: 0.98 },
-                // Το windowWidth βοηθάει το html2canvas να δει το πραγματικό πλάτος
-                html2canvas:  { scale: 2, useCORS: true, windowWidth: element.scrollWidth },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' },
-                pagebreak:    { mode: 'avoid-all' }
-            };
+        const DEMO_EN = "I have 10 employees: George, Mary, Nicolas, James, Matthew, Olivia, Charlotte, Mark, Sophia, and Evelyn. I need a 7-day schedule with 3 shifts per day: morning, afternoon, and night. Each shift must have exactly 2 employees. Please apply the following constraints. George cannot work on Monday. Mary cannot work at all on Thursday. Evelyn cannot work on Sunday.";
+        const DEMO_EL = "Έχω 10 υπαλλήλους: Γιώργος, Μαρία, Νίκος, Ελένη, Κώστας, Σοφία, Δημήτρης, Άννα, Πέτρος, Κατερίνα. Θέλω πρόγραμμα 7 ημερών με 3 βάρδιες (πρωί, απόγευμα, νύχτα) και 2 άτομα ανά βάρδια. Η Μαρία δεν μπορεί την Πέμπτη και ο Γιώργος μπορεί το πολύ 4 βάρδιες την εβδομάδα.";
 
-            // 2. Δημιουργία PDF και όταν τελειώσει...
-            html2pdf().set(opt).from(element).save().then(() => {
-                // 3. Επαναφορά του scroll για να φαίνεται σωστά η σελίδα στον browser
-                tableContainers.forEach(container => {
-                    container.style.overflowX = 'auto';
+        const textarea = document.getElementById('user_input');
+        const form = document.getElementById('schedule-form');
+        const submitBtn = document.getElementById('submit-button');
+        const submitSpinner = document.getElementById('submit-spinner');
+        const submitIcon = document.getElementById('submit-icon');
+        const submitLabel = document.getElementById('submit-label');
+
+        document.getElementById('preset-demo-en')?.addEventListener('click', () => {
+            textarea.value = DEMO_EN;
+            textarea.focus();
+        });
+
+        document.getElementById('preset-demo-el')?.addEventListener('click', () => {
+            textarea.value = DEMO_EL;
+            textarea.focus();
+        });
+
+        document.getElementById('clear-button')?.addEventListener('click', () => {
+            textarea.value = '';
+            textarea.focus();
+        });
+
+        form?.addEventListener('submit', () => {
+            submitBtn.disabled = true;
+            submitSpinner.style.display = 'inline-block';
+            submitIcon.style.display = 'none';
+            submitLabel.textContent = 'Optimizing Schedule...';
+        });
+
+        // View Switcher (Roster Grid vs Shift Coverage)
+        const viewButtons = document.querySelectorAll('.seg-btn');
+        const viewRoster = document.getElementById('view-roster');
+        const viewCoverage = document.getElementById('view-coverage');
+
+        viewButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                viewButtons.forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-selected', 'false');
                 });
+                btn.classList.add('active');
+                btn.setAttribute('aria-selected', 'true');
+
+                const target = btn.dataset.view;
+                if (target === 'roster') {
+                    viewRoster?.classList.remove('hidden');
+                    viewCoverage?.classList.add('hidden');
+                } else {
+                    viewRoster?.classList.add('hidden');
+                    viewCoverage?.classList.remove('hidden');
+                }
+            });
+        });
+
+        // Interactive Shift Filter & Employee Search
+        let activeShift = 'all';
+        const searchInput = document.getElementById('employee-search');
+        const shiftPills = document.querySelectorAll('.filter-pill');
+
+        function applyFilters() {
+            const query = (searchInput?.value || '').trim().toLowerCase();
+
+            // Filter roster rows & stats rows by employee name
+            document.querySelectorAll('.roster-row, .stats-row').forEach(row => {
+                const name = row.dataset.employee || '';
+                row.classList.toggle('hidden', query !== '' && !name.includes(query));
+            });
+
+            // Highlight/dim shift pills in Roster Grid
+            document.querySelectorAll('.shift-pill').forEach(pill => {
+                const key = pill.dataset.shiftKey;
+                pill.classList.toggle('dimmed', activeShift !== 'all' && key !== activeShift);
+            });
+
+            // Highlight/dim columns & employee chips in Shift Coverage view
+            document.querySelectorAll('[data-shift-col]').forEach(td => {
+                const key = td.dataset.shiftCol;
+                td.classList.toggle('dimmed', activeShift !== 'all' && key !== activeShift);
+            });
+
+            document.querySelectorAll('.emp-chip').forEach(chip => {
+                const name = chip.dataset.employeeChip || '';
+                chip.classList.toggle('dimmed', query !== '' && !name.includes(query));
             });
         }
-    </script>
-    
-    {% endif %}
 
-    <script>
-        const demoText = "I have 10 employees: George, Mary, Nicolas, James, Matthew, Olivia, Charlotte, Mark, Sophia, and Evelyn. I need a 7-day schedule with 3 shifts per day: morning, afternoon, and night. Each shift must have exactly 2 employees. Please apply the following constraints. George cannot work the Monday afternoon shift. Mary cannot work at all on Thursday. Evelyn cannot work the Sunday morning shift.";
-
-        const demoButton = document.getElementById('demo-button');
-        const userInput = document.querySelector('textarea[name="user_input"]');
-
-        if (demoButton) {
-            demoButton.addEventListener('click', () => {
-                userInput.value = demoText;
-                userInput.focus();
-                userInput.form.requestSubmit();
+        shiftPills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                shiftPills.forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                activeShift = pill.dataset.shift;
+                applyFilters();
             });
-        }
+        });
+
+        searchInput?.addEventListener('input', applyFilters);
     </script>
 
 </body>
